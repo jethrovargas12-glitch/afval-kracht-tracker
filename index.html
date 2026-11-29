@@ -622,6 +622,7 @@
           <select id="daySelect">
             <option value="mon">Maandag — Benen, Core &amp; Pezen</option>
             <option value="wed">Woensdag — Push, Antagonist &amp; Mobiliteit</option>
+            <option value="tendon">Dagelijks — Tendon Isometrics &amp; Peesherstel</option>
           </select>
           <select id="envSelect">
             <option value="home">Locatie: Thuis</option>
@@ -639,6 +640,7 @@
         </div>
         <div class="form-row" style="margin-top: 0;">
           <button class="btn-secondary" data-sec="30" type="button">30s</button>
+          <button class="btn-secondary" data-sec="35" type="button">35s</button>
           <button class="btn-secondary" data-sec="60" type="button">60s</button>
           <button class="btn-secondary" data-sec="90" type="button">90s</button>
           <button id="timerStartPauseBtn" class="btn-primary" type="button">Start</button>
@@ -664,6 +666,7 @@
             <button class="pill-btn" data-part="legs" type="button">Benen &amp; Pezen</button>
             <button class="pill-btn" data-part="core" type="button">Core</button>
             <button class="pill-btn" data-part="shoulder" type="button">Schouderherstel</button>
+            <button class="pill-btn" data-part="tendon" type="button">Tendon Isometrics</button>
           </div>
           <div id="catalogList"></div>
         </div>
@@ -717,7 +720,8 @@
     const PART_LABELS = {
       legs: "Benen & Pezen",
       core: "Core",
-      shoulder: "Schouderherstel"
+      shoulder: "Schouderherstel",
+      tendon: "Tendon Isometrics"
     };
 
     const EXERCISE_CATALOG = [
@@ -746,10 +750,25 @@
       { part: "shoulder", rehabSafe: true, name: "Doorframe Chest Stretch (licht/pijnvrij)", meta: "2 sets • 30–45s/kant • rust 30s", rest: 30, yt: "Doorway chest stretch" },
       { part: "shoulder", rehabSafe: true, name: "Pijnvrije Codman Pendels & Band Pull-Aparts (licht)", meta: "3 sets • 12–15 reps • rust 45s", rest: 45, yt: "Band pull aparts form" },
       { part: "shoulder", rehabSafe: true, name: "Seated Cable Row (licht, schouderbladen laag)", meta: "3 sets • 12 reps • rust 60s", rest: 60, yt: "Seated cable row form" },
-      { part: "shoulder", rehabSafe: false, name: "Cable External Rotations & Wall Slides", meta: "3 rondes • 12–15 reps • rust 45s", rest: 45, yt: "Cable external rotation" }
+      { part: "shoulder", rehabSafe: false, name: "Cable External Rotations & Wall Slides", meta: "3 rondes • 12–15 reps • rust 45s", rest: 45, yt: "Cable external rotation" },
+      // Tendon Isometrics (Dagelijks Ochtend & Avond)
+      { part: "tendon", rehabSafe: true, name: "Toes-only Wall Sit (07:00 Knieën)", meta: "3 sets • 35s hold • rust 45s • max 3–4/10 discomfort", rest: 45, yt: "Wall sit patellar tendon isometric" },
+      { part: "tendon", rehabSafe: true, name: "Isometric Calf Raise Hold (07:00 Achilles)", meta: "3 sets • 35s hold • rust 45s • hielen 2–3 cm los", rest: 45, yt: "Isometric calf raise hold achilles" },
+      { part: "tendon", rehabSafe: true, name: "Mid-range Push-up Hold / Wall Press (19:30 Schouder)", meta: "3 sets • 35s hold • rust 45s • 0% schouderpijn", rest: 45, yt: "Isometric wall press shoulder" },
+      { part: "tendon", rehabSafe: true, name: "Weakest Link Isometrische Hold (19:30 Keuzepees)", meta: "3 sets • 35s hold • rust 45s • knie, kuit of schouder", rest: 45, yt: "Tendon isometric hold rehab" }
     ];
 
+    const TENDON_DAY = {
+      title: "Dagelijks • Tendon Isometrics & Peesherstel",
+      sub: "Ochtend (07:00) & Avond (19:30) • 3 sets x 35s hold • max 3–4/10 discomfort.",
+      items: EXERCISE_CATALOG.filter((ex) => ex.part === "tendon")
+    };
+
     const WORKOUTS = {
+      tendon: {
+        home: { rehab: TENDON_DAY, full: TENDON_DAY },
+        gym: { rehab: TENDON_DAY, full: TENDON_DAY }
+      },
       mon: {
         home: {
           rehab: {

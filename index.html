@@ -1473,7 +1473,6 @@
       try {
         const res = await fetch(s.appsScriptUrl, {
           method: "POST",
-          headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({ token: s.appsScriptToken, ...payload })
         });
         const data = await res.json();
@@ -1493,9 +1492,17 @@
         let parsed;
         const today = localToday();
         if (s.appsScriptUrl) {
-          const url = `${s.appsScriptUrl}?token=${encodeURIComponent(s.appsScriptToken || "")}`;
-          const res = await fetch(url, { cache: "no-store" });
-          const data = await res.json();
+          if (!s.appsScriptUrl.startsWith("https://script.google.com/")) {
+            throw new Error("URL moet beginnen met https://script.google.com/");
+          }
+          const sep = s.appsScriptUrl.includes("?") ? "&" : "?";
+          const url = `${s.appsScriptUrl}${sep}token=${encodeURIComponent(s.appsScriptToken || "")}&_t=${Date.now()}`;
+          const res = await fetch(url);
+          const text = await res.text();
+          if (text.trimStart().startsWith("<")) {
+            throw new Error("Geen JSON — zet in Apps Script 'Wie heeft toegang' op 'Iedereen'");
+          }
+          const data = JSON.parse(text);
           if (!data.ok) throw new Error(data.error || "Apps Script fout");
           let latestMacro = null;
           (data.macros || []).forEach((m) => {

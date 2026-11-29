@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#d97757" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Journey" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <title>Afval &amp; Kracht Journey Tracker (95 kg • Schoudervrij)</title>
   <style>
     :root {
@@ -557,6 +563,11 @@
         <div class="card">
           <h2>Dagelijkse Macro- &amp; Gewoontecheck</h2>
           <p class="kpi-sub">Houd vandaag bij of je binnen je doel blijft.</p>
+          <div class="form-row" style="margin-top:12px;">
+            <input id="mealPromptInput" type="text" placeholder="Maaltijd schatten: bijv. 200g kip + 150g rijst" style="flex:1; min-width:180px;" />
+            <button id="estimateMealBtn" class="btn-secondary" type="button">Schat met Gemini</button>
+          </div>
+          <p id="mealStatus" class="kpi-sub" style="margin-top:6px; display:none;"></p>
           <div class="form-grid">
             <div class="field">
               <label for="kcalInput">Calorieën (doel 2.250)</label>
@@ -581,6 +592,27 @@
           </div>
         </div>
       </div>
+
+      <details id="settingsPanel" class="card">
+        <summary style="cursor:pointer; font-weight:700; font-size:0.94rem;">Koppelingen &amp; Instellingen (Google Sheets &amp; Gemini)</summary>
+        <p class="kpi-sub" style="margin-top:6px;">Wordt alleen lokaal in jouw browser bewaard.</p>
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="field">
+            <label for="appsScriptUrlInput">Apps Script Web App URL</label>
+            <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="field">
+            <label for="appsScriptTokenInput">Geheim Token</label>
+            <input id="appsScriptTokenInput" type="password" placeholder="jouw geheime token" />
+          </div>
+          <div class="field">
+            <label for="geminiKeyInput">Gemini API-key</label>
+            <input id="geminiKeyInput" type="password" placeholder="AIza..." />
+          </div>
+          <button id="saveSettingsBtn" class="btn-primary" type="button">Bewaar</button>
+        </div>
+        <p id="settingsStatus" class="kpi-sub" style="margin-top:8px; display:none;"></p>
+      </details>
     </section>
 
     <!-- TAB 2: WORKOUTS -->
@@ -676,6 +708,7 @@
       macros: { date: "", kcal: "", protein: "" },
       checked: {},
       customWorkouts: {},
+      settings: { appsScriptUrl: "", appsScriptToken: "", geminiKey: "" },
       selectedPart: "all",
       selectedDay: "mon",
       selectedEnv: "home"
@@ -894,6 +927,7 @@
       document.getElementById("weightValInput").value = "";
       saveState();
       renderWeight();
+      pushToAppsScript({ type: "weight", date: d, kg });
     });
 
     document.getElementById("weightHistory").addEventListener("click", (e) => {
@@ -1082,6 +1116,7 @@
       state.macros = { date: localToday(), kcal: kcalRaw, protein: protRaw };
       saveState();
       renderMacros();
+      pushToAppsScript({ type: "macros", date: state.macros.date, kcal: kcalRaw, protein: protRaw });
     });
 
     // Workouts & Timer
@@ -1408,18 +1443,73 @@
       return { weights, latestMacro };
     }
 
+    function getSettings() {
+      return state.settings || { appsScriptUrl: "", appsScriptToken: "", geminiKey: "" };
+    }
+
+    function renderSettings() {
+      const s = getSettings();
+      document.getElementById("appsScriptUrlInput").value = s.appsScriptUrl || "";
+      document.getElementById("appsScriptTokenInput").value = s.appsScriptToken || "";
+      document.getElementById("geminiKeyInput").value = s.geminiKey || "";
+    }
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      state.settings = {
+        appsScriptUrl: document.getElementById("appsScriptUrlInput").value.trim(),
+        appsScriptToken: document.getElementById("appsScriptTokenInput").value.trim(),
+        geminiKey: document.getElementById("geminiKeyInput").value.trim()
+      };
+      saveState();
+      const st = document.getElementById("settingsStatus");
+      st.style.display = "block";
+      st.textContent = "Instellingen lokaal opgeslagen.";
+    });
+
+    async function pushToAppsScript(payload) {
+      const s = getSettings();
+      if (!s.appsScriptUrl) return;
+      const statusEl = document.getElementById("syncStatus");
+      try {
+        const res = await fetch(s.appsScriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ token: s.appsScriptToken, ...payload })
+        });
+        const data = await res.json();
+        statusEl.textContent = data.ok ? "Opgeslagen in Google Sheets" : `Sheet-fout: ${data.error || "onbekend"}`;
+      } catch {
+        statusEl.textContent = "Kon niet wegschrijven naar Apps Script";
+      }
+    }
+
     async function syncFromGoogleSheet() {
       const statusEl = document.getElementById("syncStatus");
       const btn = document.getElementById("syncSheetBtn");
+      const s = getSettings();
       btn.disabled = true;
       statusEl.textContent = "Bezig met laden uit Google Sheets...";
       try {
-        const res = await fetch(SHEET_CSV_URL, { cache: "no-store" });
-        const text = await res.text();
-        if (!res.ok || text.trimStart().startsWith("<")) {
-          throw new Error("Sheet is niet publiek leesbaar");
+        let parsed;
+        const today = localToday();
+        if (s.appsScriptUrl) {
+          const url = `${s.appsScriptUrl}?token=${encodeURIComponent(s.appsScriptToken || "")}`;
+          const res = await fetch(url, { cache: "no-store" });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || "Apps Script fout");
+          let latestMacro = null;
+          (data.macros || []).forEach((m) => {
+            if (m.date === today || !latestMacro || m.date > latestMacro.date) latestMacro = m;
+          });
+          parsed = { weights: data.weights || [], latestMacro };
+        } else {
+          const res = await fetch(SHEET_CSV_URL, { cache: "no-store" });
+          const text = await res.text();
+          if (!res.ok || text.trimStart().startsWith("<")) {
+            throw new Error("Sheet is niet publiek leesbaar");
+          }
+          parsed = parseSheetCsv(text, today);
         }
-        const parsed = parseSheetCsv(text, localToday());
         parsed.weights.forEach((w) => {
           const ex = state.weights.find((item) => item.date === w.date);
           if (ex) ex.kg = w.kg;
@@ -1433,20 +1523,81 @@
         renderWeight();
         renderMacros();
         statusEl.textContent = `Gesynct (${parsed.weights.length} gewichten geladen)`;
-      } catch {
-        statusEl.textContent = "Kan Sheet niet lezen — zet Delen op 'Iedereen met de link (Lezer)'";
+      } catch (err) {
+        statusEl.textContent = s.appsScriptUrl
+          ? `Apps Script-fout: ${err.message}`
+          : "Kan Sheet niet lezen — zet Delen op 'Iedereen met de link' of stel Apps Script in";
       } finally {
         btn.disabled = false;
       }
     }
 
+    async function estimateMealWithGemini() {
+      const mealText = document.getElementById("mealPromptInput").value.trim();
+      const statusEl = document.getElementById("mealStatus");
+      const s = getSettings();
+      if (!mealText) return;
+      if (!s.geminiKey) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "Vul eerst je Gemini API-key in onder Koppelingen & Instellingen.";
+        document.getElementById("settingsPanel").open = true;
+        return;
+      }
+      const btn = document.getElementById("estimateMealBtn");
+      btn.disabled = true;
+      statusEl.style.display = "block";
+      statusEl.textContent = "Gemini rekent macro's uit...";
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": s.geminiKey
+          },
+          body: JSON.stringify({
+            model: "gemini-3.5-flash-lite",
+            input: `Schat de totale calorieën (kcal) en eiwitten (gram) van deze maaltijd zo nauwkeurig mogelijk: "${mealText}". Geef alleen gehele getallen.`,
+            store: false,
+            response_format: {
+              type: "text",
+              mime_type: "application/json",
+              schema: {
+                type: "object",
+                properties: {
+                  kcal: { type: "integer" },
+                  protein: { type: "integer" }
+                },
+                required: ["kcal", "protein"]
+              }
+            }
+          })
+        });
+        const data = await res.json();
+        const rawText = data.output_text || (data.outputs || []).find((o) => o.type === "text")?.text || "";
+        const est = JSON.parse(rawText);
+        const curKcal = Number(document.getElementById("kcalInput").value || 0);
+        const curProt = Number(document.getElementById("proteinInput").value || 0);
+        document.getElementById("kcalInput").value = curKcal + Number(est.kcal || 0);
+        document.getElementById("proteinInput").value = curProt + Number(est.protein || 0);
+        document.getElementById("mealPromptInput").value = "";
+        statusEl.textContent = `+${est.kcal} kcal, +${est.protein}g eiwit toegevoegd — klik Opslaan`;
+      } catch {
+        statusEl.textContent = "Kon maaltijd niet schatten — controleer je Gemini API-key.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("estimateMealBtn").addEventListener("click", estimateMealWithGemini);
     document.getElementById("syncSheetBtn").addEventListener("click", syncFromGoogleSheet);
 
     renderShoulderBadge();
+    renderSettings();
     renderWeight();
     renderMacros();
     renderWorkout();
     updateTimerDisplay();
+    syncFromGoogleSheet();
   </script>
 </body>
 </html>

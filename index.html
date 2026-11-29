@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afval &amp; Kracht Journey Tracker (95 kg • Schoudervrij)</title>
+  <style>
+    :root {
+      --bg: #161412;
+      --surface: #1f1c19;
+      --surface-2: #282420;
+      --text: #f5f0e8;
+      --muted: #a89f95;
+      --accent: #d97757;
+      --accent-ink: #161412;
+      --accent-2: #68a878;
+      --warn: #e09f3e;
+      --danger: #e06c65;
+      --border: #322d28;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    header {
+      background: rgba(22, 20, 18, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 6px 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .mode-label { color: var(--muted); }
+
+    .mode-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .mode-rehab {
+      background: rgba(224, 159, 62, 0.14);
+      color: #f2b857;
+      border: 1px solid rgba(224, 159, 62, 0.35);
+    }
+
+    .mode-full {
+      background: rgba(104, 168, 120, 0.14);
+      color: #84c794;
+      border: 1px solid rgba(104, 168, 120, 0.35);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 8px 13px;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover { opacity: 0.92; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-warn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 20px auto 0;
+      padding: 0 20px;
+    }
+
+    nav.tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      max-width: 480px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .card h2 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }
+
+    .card h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      align-items: end;
+      margin-top: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      width: 100%;
+      min-width: 0;
+    }
+
+    select { flex: 1; min-width: 160px; }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(217, 119, 87, 0.3);
+      border-color: var(--accent);
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .progress-fill.good { background: var(--accent-2); }
+    .progress-fill.over { background: var(--warn); }
+
+    .workout-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .count-pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .exercise-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .exercise-item.done {
+      opacity: 0.6;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .exercise-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .exercise-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .ex-title { font-weight: 600; font-size: 0.9rem; }
+    .ex-meta { font-size: 0.79rem; color: var(--muted); }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    ul.clean-list li {
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(217, 119, 87, 0.14);
+      color: #e59175;
+      margin-left: 6px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      background: var(--bg);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .history-list {
+      margin-top: 12px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 0.83rem;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .del-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 2px 8px;
+      font-size: 0.95rem;
+      border-radius: 6px;
+    }
+
+    .del-btn:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pill-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .note-banner {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 12px 14px; }
+      .container { padding: 0 14px; margin-top: 14px; }
+      .grid-3 { grid-template-columns: 1fr; gap: 10px; }
+      .mode-label { display: none; }
+      .mode-switch { width: 100%; justify-content: space-between; }
+      .kpi-value { font-size: 1.4rem; }
+      nav.tabs { max-width: 100%; }
+      .tab-btn { font-size: 0.78rem; padding: 8px 6px; }
+      .exercise-item { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Afval &amp; Kracht Journey Tracker</h1>
+        <p>Startgewicht 95,0 kg • Boulderen, peesbelasting &amp; schouderherstel</p>
+      </div>
+      <div class="mode-switch">
+        <span class="mode-label">Schouder:</span>
+        <span id="shoulderBadge" class="mode-badge mode-rehab">Herstel (0% Belasting)</span>
+        <button id="toggleShoulderBtn" class="btn-warn" type="button">Wissel Modus</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="storageWarn" class="note-banner" style="display:none; border: 1px solid rgba(224, 159, 62, 0.4); background: rgba(224, 159, 62, 0.12); color: #f2b857;">
+      <strong>Let op:</strong> Opslag in <code>localStorage</code> is geblokkeerd of vol; wijzigingen worden niet bewaard na het verversen.
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="dashboard" type="button">Overzicht</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="workouts" type="button">Workouts</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="schedule" type="button">Schema</button>
+    </nav>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="dashboard" class="panel active">
+      <div class="grid-3">
+        <div class="card">
+          <div class="kpi-label">Huidig Gewicht</div>
+          <div class="kpi-value" id="currentWeightVal">95,0 kg</div>
+          <div class="kpi-sub" id="weightDeltaSub">Start: 95,0 kg • Verschil: 0,0 kg</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Dagelijks Caloriedoel</div>
+          <div class="kpi-value">2.250 kcal</div>
+          <div class="kpi-sub">Duurzaam tekort met behoud van trainingsenergie</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Eiwitdoel (Spier &amp; Pees)</div>
+          <div class="kpi-value">185 g / dag</div>
+          <div class="kpi-sub">Ondersteunt herstel van pezen &amp; spiermassa</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Gewichtsverloop</h2>
+          <canvas id="weightChart" width="520" height="210"></canvas>
+          <div class="form-grid">
+            <div class="field">
+              <label for="weightDateInput">Datum</label>
+              <input id="weightDateInput" type="date" />
+            </div>
+            <div class="field">
+              <label for="weightValInput">Gewicht (kg)</label>
+              <input id="weightValInput" type="number" step="0.1" min="40" max="250" placeholder="bijv. 94.4" />
+            </div>
+            <button id="addWeightBtn" class="btn-primary" type="button">Log Gewicht</button>
+          </div>
+          <div class="history-list" id="weightHistory"></div>
+        </div>
+
+        <div class="card">
+          <h2>Dagelijkse Macro- &amp; Gewoontecheck</h2>
+          <p class="kpi-sub">Houd vandaag bij of je binnen je doel blijft.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="kcalInput">Calorieën (doel 2.250)</label>
+              <input id="kcalInput" type="number" min="500" max="6000" placeholder="bijv. 2250" />
+            </div>
+            <div class="field">
+              <label for="proteinInput">Eiwit in g (doel 185)</label>
+              <input id="proteinInput" type="number" min="0" max="400" placeholder="bijv. 185" />
+            </div>
+            <button id="saveMacrosBtn" class="btn-primary" type="button">Opslaan</button>
+          </div>
+          <div style="margin-top: 16px;" id="macroSummary">
+            <p class="kpi-sub">Nog geen macro-invoer voor vandaag opgeslagen.</p>
+          </div>
+          <div style="margin-top: 18px;">
+            <h3>Actieve Focuspunten</h3>
+            <ul class="clean-list">
+              <li><strong>Rechterschouder:</strong> 0% steun op handen/ellebogen; geen zware trekbelasting bij pijn.</li>
+              <li><strong>Knieën &amp; enkels:</strong> gecontroleerde excentrische peesbelasting i.p.v. plotselinge schokken.</li>
+              <li><strong>Cardio op 95 kg:</strong> Zone 2 zwemmen op vrijdag; maximaal 1x per week Zone 2 hardlopen op zondag.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WORKOUTS -->
+    <section id="workouts" class="panel">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="form-row" style="margin-top: 0; align-items: center;">
+          <select id="daySelect">
+            <option value="mon">Maandag — Benen, Core &amp; Pezen</option>
+            <option value="wed">Woensdag — Push, Antagonist &amp; Mobiliteit</option>
+          </select>
+          <select id="envSelect">
+            <option value="home">Locatie: Thuis</option>
+            <option value="gym">Locatie: Gym</option>
+          </select>
+          <button id="resetChecksBtn" class="btn-secondary" type="button">Reset Vinkjes</button>
+          <button id="resetListBtn" class="btn-secondary" type="button">Reset Lijst</button>
+        </div>
+      </div>
+
+      <div class="timer-box">
+        <div>
+          <div class="kpi-label">Rusttimer</div>
+          <div class="timer-display" id="timerDisplay">01:00</div>
+        </div>
+        <div class="form-row" style="margin-top: 0;">
+          <button class="btn-secondary" data-sec="30" type="button">30s</button>
+          <button class="btn-secondary" data-sec="60" type="button">60s</button>
+          <button class="btn-secondary" data-sec="90" type="button">90s</button>
+          <button id="timerStartPauseBtn" class="btn-primary" type="button">Start</button>
+          <button id="timerResetBtn" class="btn-secondary" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="workout-header">
+            <h2 id="workoutHeading" style="margin-bottom:0;">Geselecteerde Workout</h2>
+            <span id="workoutCounter" class="count-pill">0 / 0 voltooid</span>
+          </div>
+          <p class="kpi-sub" id="workoutSub" style="margin: 6px 0 14px;"></p>
+          <div id="exerciseList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Oefeningen per Onderdeel</h2>
+          <p class="kpi-sub" style="margin-bottom: 12px;">Voeg losse oefeningen met <strong>+</strong> toe aan je workout links.</p>
+          <div class="filter-pills" id="partFilters">
+            <button class="pill-btn active" data-part="all" type="button">Alles</button>
+            <button class="pill-btn" data-part="legs" type="button">Benen &amp; Pezen</button>
+            <button class="pill-btn" data-part="core" type="button">Core</button>
+            <button class="pill-btn" data-part="shoulder" type="button">Schouderherstel</button>
+          </div>
+          <div id="catalogList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCHEDULE -->
+    <section id="schedule" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>7-Daags Trainingsritme</h2>
+          <ul class="clean-list">
+            <li><strong>Maandag:</strong> Benen, Core &amp; Pezen (schoudervrij in herstelmodus)</li>
+            <li><strong>Dinsdag:</strong> Actief herstel / wandelen / mobiliteit</li>
+            <li><strong>Woensdag:</strong> Push, Antagonist &amp; Schoudermobiliteit</li>
+            <li><strong>Donderdag:</strong> Boulderen (pauzeren/aanpassen zolang rechterschouder overbelast is)</li>
+            <li><strong>Vrijdag:</strong> Zone 2 Zwemmen (laag-impact conditie)</li>
+            <li><strong>Zaterdag:</strong> Herstel / lichte mobiliteit</li>
+            <li><strong>Zondag:</strong> Zone 2 Hardlopen (max. 1x per week op 95 kg om overbelasting te voorkomen)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>Blessurepreventie &amp; Regels</h2>
+          <ul class="clean-list">
+            <li><strong>Schouder herstelmodus:</strong> Vermijd planken, bird-dogs, push-ups en zwaar trekwerk zolang de rechterschouder gevoelig is. Gebruik aangepaste Dead Bugs (rechterhand op borst/buik) en Hollow Body Hold met armen langs het lichaam.</li>
+            <li><strong>Peesbelasting:</strong> Werk met gecontroleerde excentrische fasen (bijv. 3s zakken bij calf raises en squats) zonder scherpe pijn.</li>
+            <li><strong>Gewichtsverlies:</strong> Consistent calorietekort (~2.250 kcal) gekoppeld aan ~185 g eiwit per dag.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "journey_tracker_v1_nl";
+
+    const defaultState = {
+      shoulderMode: "rehab", // "rehab" | "full"
+      weights: [
+        { date: "2026-10-05", kg: 95.0 }
+      ],
+      macros: { date: "", kcal: "", protein: "" },
+      checked: {},
+      customWorkouts: {},
+      selectedPart: "all",
+      selectedDay: "mon",
+      selectedEnv: "home"
+    };
+
+    const PART_LABELS = {
+      legs: "Benen & Pezen",
+      core: "Core",
+      shoulder: "Schouderherstel"
+    };
+
+    const EXERCISE_CATALOG = [
+      // Benen & Pezen
+      { part: "legs", rehabSafe: true, name: "Cossack Squats (handen voor borst)", meta: "3 rondes • 8/kant • rust 45s", rest: 45, yt: "Cossack squat form" },
+      { part: "legs", rehabSafe: true, name: "Glute Bridges", meta: "3 rondes • 12 reps (2s top) • rust 45s", rest: 45, yt: "Glute bridge exercise form" },
+      { part: "legs", rehabSafe: true, name: "Sofa Bulgarian Split Squats", meta: "3 rondes • 8–10/been • rust 60s", rest: 60, yt: "Bulgarian split squat form" },
+      { part: "legs", rehabSafe: true, name: "1.5-Rep Squats", meta: "3 rondes • 10–12 reps • rust 60s", rest: 60, yt: "1.5 rep squat form" },
+      { part: "legs", rehabSafe: true, name: "Kneeling Reverse Nordic Curls", meta: "3 rondes • 6–8 reps • rust 60s", rest: 60, yt: "Reverse nordic curl form" },
+      { part: "legs", rehabSafe: true, name: "Single-Leg Calf Raises (alleen linkerhand licht aan muur)", meta: "3 rondes • 15/been (3s omlaag) • rust 45s", rest: 45, yt: "Single leg calf raise eccentric" },
+      { part: "legs", rehabSafe: true, name: "Leg Press (gecontroleerd)", meta: "3 sets • 10–12 reps • rust 75s", rest: 75, yt: "Leg press form" },
+      { part: "legs", rehabSafe: true, name: "Seated of Lying Leg Curl", meta: "3 sets • 10–12 reps • rust 60s", rest: 60, yt: "Lying leg curl form" },
+      { part: "legs", rehabSafe: true, name: "Standing Calf Raise Machine", meta: "3 sets • 12–15 reps (3s excentrisch) • rust 60s", rest: 60, yt: "Standing calf raise form" },
+      // Core
+      { part: "core", rehabSafe: true, name: "Dead Bugs (rechterhand op borst/buik)", meta: "3 rondes • 10/kant • rust 30s", rest: 30, yt: "Dead bug core exercise" },
+      { part: "core", rehabSafe: true, name: "Hollow Body Hold (armen langs lichaam)", meta: "3 rondes • 30–40s • rust 30s", rest: 30, yt: "Hollow body hold form" },
+      { part: "core", rehabSafe: true, name: "Floor Leg & Hip Raises", meta: "3 rondes • 10–12 reps • rust 30s", rest: 30, yt: "Leg and hip raises core" },
+      { part: "core", rehabSafe: true, name: "Seated Russian Twists (zonder gewicht)", meta: "3 rondes • 12/kant • rust 30s", rest: 30, yt: "Seated russian twist form" },
+      { part: "core", rehabSafe: true, name: "Lying Leg Raises op Mat/Bankje (0% schouderhang)", meta: "3 sets • 10–15 reps • rust 60s", rest: 60, yt: "Lying leg raises form" },
+      { part: "core", rehabSafe: true, name: "Cable Woodchoppers (laag/hoog, pijnvrij)", meta: "3 sets • 12/kant • rust 45s", rest: 45, yt: "Cable woodchopper core" },
+      { part: "core", rehabSafe: false, name: "Side Plank with Hip Dips", meta: "3 rondes • 10/kant • rust 45s", rest: 45, yt: "Side plank hip dips" },
+      { part: "core", rehabSafe: false, name: "Bird-Dogs", meta: "3 rondes • 10/kant (3s squeeze) • rust 45s", rest: 45, yt: "Bird dog exercise form" },
+      // Schouderherstel & Mobiliteit
+      { part: "shoulder", rehabSafe: true, name: "Pijnvrije Codman Pendels Rechterarm", meta: "2 sets • 30–45s rustig draaien • rust 30s", rest: 30, yt: "Codman pendulum shoulder exercise" },
+      { part: "shoulder", rehabSafe: true, name: "Thoracic Spine Openers op Rug/Zij", meta: "2 sets • 8/kant • rust 30s", rest: 30, yt: "Thoracic mobility open book" },
+      { part: "shoulder", rehabSafe: true, name: "Doorframe Chest Stretch (licht/pijnvrij)", meta: "2 sets • 30–45s/kant • rust 30s", rest: 30, yt: "Doorway chest stretch" },
+      { part: "shoulder", rehabSafe: true, name: "Pijnvrije Codman Pendels & Band Pull-Aparts (licht)", meta: "3 sets • 12–15 reps • rust 45s", rest: 45, yt: "Band pull aparts form" },
+      { part: "shoulder", rehabSafe: true, name: "Seated Cable Row (licht, schouderbladen laag)", meta: "3 sets • 12 reps • rust 60s", rest: 60, yt: "Seated cable row form" },
+      { part: "shoulder", rehabSafe: false, name: "Cable External Rotations & Wall Slides", meta: "3 rondes • 12–15 reps • rust 45s", rest: 45, yt: "Cable external rotation" }
+    ];
+
+    const WORKOUTS = {
+      mon: {
+        home: {
+          rehab: {
+            title: "Maandag • Benen, Core & Pezen (Thuis • 0% Schouderbelasting)",
+            sub: "Geen steun op handen of ellebogen; focus op onderlichaam, core en pezen.",
+            items: [
+              { name: "Cossack Squats (handen voor borst)", meta: "3 rondes • 8/kant • rust 45s", rest: 45, yt: "Cossack squat form" },
+              { name: "Glute Bridges", meta: "3 rondes • 12 reps (2s top) • rust 45s", rest: 45, yt: "Glute bridge exercise form" },
+              { name: "Sofa Bulgarian Split Squats", meta: "3 rondes • 8–10/been • rust 60s", rest: 60, yt: "Bulgarian split squat form" },
+              { name: "1.5-Rep Squats", meta: "3 rondes • 10–12 reps • rust 60s", rest: 60, yt: "1.5 rep squat form" },
+              { name: "Kneeling Reverse Nordic Curls", meta: "3 rondes • 6–8 reps • rust 60s", rest: 60, yt: "Reverse nordic curl form" },
+              { name: "Single-Leg Calf Raises (alleen linkerhand licht aan muur)", meta: "3 rondes • 15/been (3s omlaag) • rust 45s", rest: 45, yt: "Single leg calf raise eccentric" },
+              { name: "Dead Bugs (rechterhand op borst/buik)", meta: "3 rondes • 10/kant • rust 30s", rest: 30, yt: "Dead bug core exercise" },
+              { name: "Hollow Body Hold (armen langs lichaam)", meta: "3 rondes • 30–40s • rust 30s", rest: 30, yt: "Hollow body hold form" },
+              { name: "Floor Leg & Hip Raises", meta: "3 rondes • 10–12 reps • rust 30s", rest: 30, yt: "Leg and hip raises core" },
+              { name: "Seated Russian Twists (zonder gewicht)", meta: "3 rondes • 12/kant • rust 30s", rest: 30, yt: "Seated russian twist form" }
+            ]
+          },
+          full: {
+            title: "Maandag • Benen & Core (Thuis • Volledig)",
+            sub: "Standaard thuisvariant voor benen en klim-core.",
+            items: [
+              { name: "Sofa Bulgarian Split Squats", meta: "3 rondes • 8–10/been • rust 60s", rest: 60, yt: "Bulgarian split squat form" },
+              { name: "1.5-Rep Squats", meta: "3 rondes • 10–12 reps • rust 60s", rest: 60, yt: "1.5 rep squat form" },
+              { name: "Kneeling Reverse Nordic Curls", meta: "3 rondes • 6–8 reps • rust 60s", rest: 60, yt: "Reverse nordic curl form" },
+              { name: "Hollow Body Hold", meta: "3 rondes • 30–45s • rust 45s", rest: 45, yt: "Hollow body hold form" },
+              { name: "Lying Floor Leg & Hip Raises", meta: "3 rondes • 10–12 reps • rust 45s", rest: 45, yt: "Leg and hip raises core" },
+              { name: "Side Plank with Hip Dips", meta: "3 rondes • 10/kant • rust 45s", rest: 45, yt: "Side plank hip dips" },
+              { name: "Bird-Dogs", meta: "3 rondes • 10/kant (3s squeeze) • rust 45s", rest: 45, yt: "Bird dog exercise form" }
+            ]
+          }
+        },
+        gym: {
+          rehab: {
+            title: "Maandag • Benen, Core & Pezen (Gym • 0% Schouderbelasting)",
+            sub: "Gebruik machines/kabels met stabiele romp en nul schoudercompressie.",
+            items: [
+              { name: "Leg Press (gecontroleerd)", meta: "3 sets • 10–12 reps • rust 75s", rest: 75, yt: "Leg press form" },
+              { name: "Seated of Lying Leg Curl", meta: "3 sets • 10–12 reps • rust 60s", rest: 60, yt: "Lying leg curl form" },
+              { name: "Cable Woodchoppers (laag/hoog, pijnvrij)", meta: "3 sets • 12/kant • rust 45s", rest: 45, yt: "Cable woodchopper core" },
+              { name: "Lying Leg Raises op Mat/Bankje (0% schouderhang)", meta: "3 sets • 10–15 reps • rust 60s", rest: 60, yt: "Lying leg raises form" },
+              { name: "Standing Calf Raise Machine", meta: "3 sets • 12–15 reps (3s excentrisch) • rust 60s", rest: 60, yt: "Standing calf raise form" }
+            ]
+          },
+          full: {
+            title: "Maandag • Benen & Core (Gym • Volledig)",
+            sub: "Volledige krachttraining onderlichaam en core.",
+            items: [
+              { name: "Barbell Back Squat of Trap Bar Deadlift", meta: "3–4 sets • 6–8 reps • rust 90s", rest: 90, yt: "Barbell squat form" },
+              { name: "Romanian Deadlift (RDL)", meta: "3 sets • 8–10 reps • rust 90s", rest: 90, yt: "Romanian deadlift form" },
+              { name: "Bulgarian Split Squat (dumbbells)", meta: "3 sets • 8–10/been • rust 75s", rest: 75, yt: "Bulgarian split squat form" },
+              { name: "Cable Crunch & Pallof Press", meta: "3 rondes • 12–15 reps • rust 45s", rest: 45, yt: "Pallof press core" }
+            ]
+          }
+        }
+      },
+      wed: {
+        home: {
+          rehab: {
+            title: "Woensdag • Schoudervrije Mobiliteit & Antagonist (Thuis • Herstel)",
+            sub: "Geen push-ups, dips of planken; focus op pijnvrije mobiliteit en rug/heupen.",
+            items: [
+              { name: "Pijnvrije Codman Pendels Rechterarm", meta: "2 sets • 30–45s rustig draaien • rust 30s", rest: 30, yt: "Codman pendulum shoulder exercise" },
+              { name: "Thoracic Spine Openers op Rug/Zij", meta: "2 sets • 8/kant • rust 30s", rest: 30, yt: "Thoracic mobility open book" },
+              { name: "Doorframe Chest Stretch (licht/pijnvrij)", meta: "2 sets • 30–45s/kant • rust 30s", rest: 30, yt: "Doorway chest stretch" },
+              { name: "Figure-4 Glute Stretch", meta: "2 sets • 45s/kant • rust 30s", rest: 30, yt: "Figure 4 stretch" }
+            ]
+          },
+          full: {
+            title: "Woensdag • Push, Antagonist & Mobiliteit (Thuis)",
+            sub: "Push-ups, pike push-ups, dips en schoudermobiliteit.",
+            items: [
+              { name: "Floor Scapular Push-Ups & Prone Y-T-W", meta: "5–7 min primer • rust 45s", rest: 45, yt: "Scapular push ups form" },
+              { name: "Standard/Deficit Push-Ups & Pike Push-Ups", meta: "3 rondes • 8–15 reps • rust 60s", rest: 60, yt: "Pike push up form" },
+              { name: "Sofa/Chair Triceps Dips", meta: "3 rondes • 12–15 reps • rust 60s", rest: 60, yt: "Triceps dips form" },
+              { name: "Prone Swimmers & Wall Angels", meta: "3 rondes • 8–10 reps • rust 45s", rest: 45, yt: "Wall angels mobility" }
+            ]
+          }
+        },
+        gym: {
+          rehab: {
+            title: "Woensdag • Schoudervrije Mobiliteit & Ondersteuning (Gym • Herstel)",
+            sub: "Vermijd zware presses en overhead belasting zolang de rechterschouder gevoelig is.",
+            items: [
+              { name: "Pijnvrije Codman Pendels & Band Pull-Aparts (licht)", meta: "3 sets • 12–15 reps • rust 45s", rest: 45, yt: "Band pull aparts form" },
+              { name: "Seated Cable Row (licht, schouderbladen laag)", meta: "3 sets • 12 reps • rust 60s", rest: 60, yt: "Seated cable row form" },
+              { name: "Thoracic Extensions & Lat Stretch", meta: "3 sets • 45s • rust 30s", rest: 30, yt: "Thoracic spine mobility" }
+            ]
+          },
+          full: {
+            title: "Woensdag • Push, Antagonist & Mobiliteit (Gym)",
+            sub: "Face pulls, presses, chest flyes en externe rotatie.",
+            items: [
+              { name: "Banded Face Pulls & Scapular Push-Ups", meta: "5–7 min primer • rust 45s", rest: 45, yt: "Face pulls form" },
+              { name: "Overhead Dumbbell Press & DB Bench Press", meta: "3 sets • 8–10 reps • rust 75s", rest: 75, yt: "Dumbbell shoulder press form" },
+              { name: "Cable Chest Flyes & Triceps Dips", meta: "3 sets • 10–15 reps • rust 75s", rest: 75, yt: "Cable chest fly form" },
+              { name: "Cable External Rotations & Wall Slides", meta: "3 rondes • 12–15 reps • rust 45s", rest: 45, yt: "Cable external rotation" }
+            ]
+          }
+        }
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function localToday() {
+      return new Date().toLocaleDateString("sv-SE");
+    }
+
+    let state = loadState();
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        document.getElementById("storageWarn").style.display = "none";
+      } catch {
+        document.getElementById("storageWarn").style.display = "block";
+      }
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "dashboard") drawChart();
+      });
+    });
+
+    // Shoulder mode toggle
+    function renderShoulderBadge() {
+      const badge = document.getElementById("shoulderBadge");
+      if (state.shoulderMode === "rehab") {
+        badge.textContent = "Herstel (0% Belasting)";
+        badge.className = "mode-badge mode-rehab";
+      } else {
+        badge.textContent = "Volledig Schema";
+        badge.className = "mode-badge mode-full";
+      }
+    }
+
+    document.getElementById("toggleShoulderBtn").addEventListener("click", () => {
+      state.shoulderMode = state.shoulderMode === "rehab" ? "full" : "rehab";
+      saveState();
+      renderShoulderBadge();
+      renderWorkout();
+    });
+
+    // Weight & Chart
+    const dateInput = document.getElementById("weightDateInput");
+    dateInput.value = localToday();
+
+    document.getElementById("addWeightBtn").addEventListener("click", () => {
+      const val = parseFloat(document.getElementById("weightValInput").value);
+      const d = dateInput.value || localToday();
+      if (Number.isNaN(val) || val < 40 || val > 250) return;
+      const kg = Number(val.toFixed(1));
+      const existing = state.weights.find((w) => w.date === d);
+      if (existing) existing.kg = kg;
+      else state.weights.push({ date: d, kg });
+      state.weights.sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById("weightValInput").value = "";
+      saveState();
+      renderWeight();
+    });
+
+    document.getElementById("weightHistory").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-date]");
+      if (!btn) return;
+      state.weights = state.weights.filter((w) => w.date !== btn.dataset.delDate);
+      saveState();
+      renderWeight();
+    });
+
+    function renderWeight() {
+      const list = state.weights;
+      if (!list.length) {
+        document.getElementById("currentWeightVal").textContent = "— kg";
+        document.getElementById("weightDeltaSub").textContent = "Nog geen gewichtsmetingen opgeslagen";
+      } else {
+        const latest = list[list.length - 1];
+        const start = list[0].kg;
+        const diff = (latest.kg - start).toFixed(1);
+        document.getElementById("currentWeightVal").textContent = `${latest.kg.toFixed(1).replace(".", ",")} kg`;
+        const sign = Number(diff) > 0 ? "+" : "";
+        document.getElementById("weightDeltaSub").textContent =
+          `Start: ${start.toFixed(1).replace(".", ",")} kg • Verschil: ${sign}${diff.replace(".", ",")} kg`;
+      }
+
+      const histEl = document.getElementById("weightHistory");
+      histEl.innerHTML = [...list].reverse().map((item) =>
+        `<div class="history-item"><span>${item.date}</span><div style="display:flex;align-items:center;gap:8px;"><strong>${item.kg.toFixed(1).replace(".", ",")} kg</strong><button class="del-btn" type="button" data-del-date="${item.date}" aria-label="Verwijder ${item.date}">&times;</button></div></div>`
+      ).join("");
+
+      drawChart();
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("weightChart");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 520;
+      const h = 210;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#2c2723";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(44, y);
+        ctx.lineTo(w - 16, y);
+        ctx.stroke();
+      }
+
+      const pts = state.weights;
+      if (!pts.length) return;
+      const vals = pts.map((p) => p.kg);
+      const minV = Math.floor(Math.min(...vals) - 1);
+      const maxV = Math.ceil(Math.max(...vals) + 1);
+      const span = Math.max(maxV - minV, 1);
+
+      ctx.fillStyle = "#a89f95";
+      ctx.font = "11px sans-serif";
+      ctx.fillText(`${maxV} kg`, 6, 22);
+      ctx.fillText(`${minV} kg`, 6, h - 24);
+
+      const leftPad = 48;
+      const rightPad = 24;
+      const topPad = 18;
+      const botPad = 28;
+      const plotW = w - leftPad - rightPad;
+      const plotH = h - topPad - botPad;
+
+      const xOf = (idx) => leftPad + (pts.length === 1 ? plotW / 2 : (idx / (pts.length - 1)) * plotW);
+      const yOf = (kg) => topPad + (1 - (kg - minV) / span) * plotH;
+
+      // Dashed baseline at start weight
+      const baseY = yOf(pts[0].kg);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(168, 159, 149, 0.35)";
+      ctx.beginPath();
+      ctx.moveTo(leftPad, baseY);
+      ctx.lineTo(w - rightPad, baseY);
+      ctx.stroke();
+      ctx.restore();
+
+      if (pts.length > 1) {
+        const grad = ctx.createLinearGradient(0, topPad, 0, h - botPad);
+        grad.addColorStop(0, "rgba(217, 119, 87, 0.24)");
+        grad.addColorStop(1, "rgba(217, 119, 87, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(xOf(idx), yOf(p.kg));
+          else ctx.lineTo(xOf(idx), yOf(p.kg));
+        });
+        ctx.lineTo(xOf(pts.length - 1), h - botPad);
+        ctx.lineTo(xOf(0), h - botPad);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = "#d97757";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(xOf(idx), yOf(p.kg));
+        else ctx.lineTo(xOf(idx), yOf(p.kg));
+      });
+      ctx.stroke();
+
+      const maxLabels = 5;
+      const labelIdx = new Set();
+      if (pts.length <= maxLabels) {
+        pts.forEach((_, i) => labelIdx.add(i));
+      } else {
+        for (let k = 0; k < maxLabels; k++) {
+          labelIdx.add(Math.round((k / (maxLabels - 1)) * (pts.length - 1)));
+        }
+      }
+
+      pts.forEach((p, idx) => {
+        const x = xOf(idx);
+        const y = yOf(p.kg);
+        ctx.fillStyle = "#d97757";
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        if (labelIdx.has(idx)) {
+          ctx.fillStyle = "#d6cfc7";
+          ctx.fillText(p.date.slice(5), x - 14, h - 8);
+        }
+      });
+    }
+
+    window.addEventListener("resize", () => {
+      if (document.getElementById("dashboard").classList.contains("active")) drawChart();
+    });
+
+    // Macros
+    function renderMacros() {
+      const today = localToday();
+      if (state.macros.date && state.macros.date !== today) {
+        state.macros = { date: today, kcal: "", protein: "" };
+        saveState();
+      }
+      const el = document.getElementById("macroSummary");
+      document.getElementById("kcalInput").value = state.macros.kcal || "";
+      document.getElementById("proteinInput").value = state.macros.protein || "";
+      if (state.macros.kcal === "" && state.macros.protein === "") {
+        el.innerHTML = `<p class="kpi-sub">Nog geen macro-invoer voor vandaag opgeslagen.</p>`;
+        return;
+      }
+      const lines = [];
+      if (state.macros.kcal !== "") {
+        const kcal = Number(state.macros.kcal);
+        const diffKcal = kcal - 2250;
+        const pct = Math.min(100, Math.round((kcal / 2250) * 100));
+        lines.push(`
+          <div style="margin-bottom:8px;">
+            <div class="ex-title num">Calorieën: ${kcal} kcal <span class="tag">${diffKcal <= 0 ? `${diffKcal} t.o.v. doel` : `+${diffKcal} boven doel`}</span></div>
+            <div class="progress-track"><div class="progress-fill ${diffKcal > 100 ? "over" : "good"}" style="width:${pct}%"></div></div>
+          </div>
+        `);
+      }
+      if (state.macros.protein !== "") {
+        const prot = Number(state.macros.protein);
+        const diffProt = prot - 185;
+        const pct = Math.min(100, Math.round((prot / 185) * 100));
+        lines.push(`
+          <div>
+            <div class="ex-meta num">Eiwit: ${prot} g <span class="tag">${diffProt >= 0 ? `+${diffProt}g op doel` : `${diffProt}g onder 185g`}</span></div>
+            <div class="progress-track"><div class="progress-fill ${diffProt >= 0 ? "good" : ""}" style="width:${pct}%"></div></div>
+          </div>
+        `);
+      }
+      el.innerHTML = `<div class="exercise-item"><div style="width:100%;">${lines.join("")}</div></div>`;
+    }
+
+    document.getElementById("saveMacrosBtn").addEventListener("click", () => {
+      const kcalRaw = document.getElementById("kcalInput").value.trim();
+      const protRaw = document.getElementById("proteinInput").value.trim();
+      if (kcalRaw !== "" && (Number(kcalRaw) < 500 || Number(kcalRaw) > 6000)) return;
+      if (protRaw !== "" && (Number(protRaw) < 0 || Number(protRaw) > 400)) return;
+      state.macros = { date: localToday(), kcal: kcalRaw, protein: protRaw };
+      saveState();
+      renderMacros();
+    });
+
+    // Workouts & Timer
+    const daySelect = document.getElementById("daySelect");
+    const envSelect = document.getElementById("envSelect");
+    daySelect.value = state.selectedDay;
+    envSelect.value = state.selectedEnv;
+
+    daySelect.addEventListener("change", () => {
+      state.selectedDay = daySelect.value;
+      saveState();
+      renderWorkout();
+    });
+
+    envSelect.addEventListener("change", () => {
+      state.selectedEnv = envSelect.value;
+      saveState();
+      renderWorkout();
+    });
+
+    document.getElementById("resetChecksBtn").addEventListener("click", () => {
+      const keyPrefix = `${state.selectedDay}_${state.selectedEnv}_${state.shoulderMode}_`;
+      Object.keys(state.checked).forEach((k) => {
+        if (k.startsWith(keyPrefix)) delete state.checked[k];
+      });
+      saveState();
+      renderWorkout();
+    });
+
+    document.getElementById("resetListBtn").addEventListener("click", () => {
+      const slot = `${state.selectedDay}_${state.selectedEnv}_${state.shoulderMode}`;
+      delete state.customWorkouts[slot];
+      saveState();
+      renderWorkout();
+    });
+
+    document.getElementById("partFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-part]");
+      if (!btn) return;
+      state.selectedPart = btn.dataset.part;
+      saveState();
+      renderCatalog();
+    });
+
+    let lastSetSeconds = 60;
+    let timerSeconds = 60;
+    let timerEndTime = null;
+    let timerInterval = null;
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerStartPauseBtn = document.getElementById("timerStartPauseBtn");
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch {}
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      timerDisplay.textContent = `${m}:${s}`;
+    }
+
+    function stopTimerInterval() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerEndTime = null;
+      timerStartPauseBtn.textContent = "Start";
+    }
+
+    function syncTimer() {
+      if (!timerEndTime) return;
+      const rem = Math.max(0, Math.ceil((timerEndTime - Date.now()) / 1000));
+      if (rem !== timerSeconds) {
+        timerSeconds = rem;
+        updateTimerDisplay();
+      }
+      if (rem === 0) {
+        stopTimerInterval();
+        beep();
+      }
+    }
+
+    function setTimer(sec, autoStart = false) {
+      stopTimerInterval();
+      lastSetSeconds = sec;
+      timerSeconds = sec;
+      updateTimerDisplay();
+      if (autoStart) startTimer();
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      if (timerSeconds <= 0) {
+        timerSeconds = lastSetSeconds;
+        updateTimerDisplay();
+      }
+      timerEndTime = Date.now() + timerSeconds * 1000;
+      timerStartPauseBtn.textContent = "Pauze";
+      timerInterval = setInterval(syncTimer, 250);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncTimer();
+    });
+
+    timerStartPauseBtn.addEventListener("click", () => {
+      if (timerInterval) {
+        syncTimer();
+        stopTimerInterval();
+      } else {
+        startTimer();
+      }
+    });
+
+    document.getElementById("timerResetBtn").addEventListener("click", () => setTimer(lastSetSeconds, false));
+    document.querySelectorAll("[data-sec]").forEach((btn) => {
+      btn.addEventListener("click", () => setTimer(Number(btn.dataset.sec), false));
+    });
+
+    function currentSlotKey() {
+      return `${state.selectedDay}_${state.selectedEnv}_${state.shoulderMode}`;
+    }
+
+    function getActiveItems() {
+      const slot = currentSlotKey();
+      const custom = state.customWorkouts && state.customWorkouts[slot];
+      if (Array.isArray(custom)) return custom;
+      return WORKOUTS[state.selectedDay][state.selectedEnv][state.shoulderMode].items;
+    }
+
+    function renderWorkout() {
+      const slot = currentSlotKey();
+      const dayData = WORKOUTS[state.selectedDay][state.selectedEnv][state.shoulderMode];
+      const items = getActiveItems();
+      document.getElementById("workoutHeading").textContent = dayData.title;
+      document.getElementById("workoutSub").textContent = dayData.sub;
+
+      const listEl = document.getElementById("exerciseList");
+      listEl.innerHTML = "";
+      const prefix = `${slot}_`;
+      const doneCount = items.filter((ex) => !!state.checked[prefix + ex.name]).length;
+      document.getElementById("workoutCounter").textContent = `${doneCount} / ${items.length} voltooid`;
+
+      if (!items.length) {
+        listEl.innerHTML = `<p class="kpi-sub">Geen oefeningen geselecteerd. Voeg er rechts met <strong>+</strong> toe of klik op <strong>Reset Lijst</strong>.</p>`;
+      }
+
+      items.forEach((ex, idx) => {
+        const id = prefix + ex.name;
+        const isDone = !!state.checked[id];
+        const row = document.createElement("div");
+        row.className = `exercise-item ${isDone ? "done" : ""}`;
+
+        const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.yt)}`;
+        row.innerHTML = `
+          <div class="exercise-left">
+            <input type="checkbox" ${isDone ? "checked" : ""} aria-label="${ex.name}" />
+            <div>
+              <div class="ex-title">${ex.name}</div>
+              <div class="ex-meta">${ex.meta}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+            <a class="btn-secondary btn-sm" href="${ytUrl}" target="_blank" rel="noopener">Video</a>
+            <button class="del-btn" type="button" aria-label="Verwijder ${ex.name}">&times;</button>
+          </div>
+        `;
+
+        const cb = row.querySelector("input[type='checkbox']");
+        cb.addEventListener("change", () => {
+          state.checked[id] = cb.checked;
+          saveState();
+          renderWorkout();
+          if (cb.checked && ex.rest) {
+            setTimer(ex.rest, true);
+          }
+        });
+
+        row.querySelector(".del-btn").addEventListener("click", () => {
+          const next = items.filter((_, i) => i !== idx);
+          state.customWorkouts[slot] = next;
+          saveState();
+          renderWorkout();
+        });
+
+        listEl.appendChild(row);
+      });
+
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const part = state.selectedPart || "all";
+      document.querySelectorAll("#partFilters .pill-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.part === part);
+      });
+
+      const activeNames = new Set(getActiveItems().map((ex) => ex.name));
+      const filtered = part === "all"
+        ? EXERCISE_CATALOG
+        : EXERCISE_CATALOG.filter((ex) => ex.part === part);
+
+      const catEl = document.getElementById("catalogList");
+      catEl.innerHTML = "";
+
+      filtered.forEach((ex) => {
+        const alreadyIn = activeNames.has(ex.name);
+        const warnTag = (state.shoulderMode === "rehab" && !ex.rehabSafe)
+          ? `<span class="tag" style="background:rgba(224,159,62,0.14);color:#f2b857;">Let op: schouder</span>`
+          : "";
+        const row = document.createElement("div");
+        row.className = "exercise-item";
+        const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.yt)}`;
+        row.innerHTML = `
+          <div class="exercise-left">
+            <div>
+              <div class="ex-title">${ex.name}<span class="tag">${PART_LABELS[ex.part]}</span>${warnTag}</div>
+              <div class="ex-meta">${ex.meta}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+            <a class="btn-secondary btn-sm" href="${ytUrl}" target="_blank" rel="noopener">Video</a>
+            <button class="${alreadyIn ? "btn-secondary" : "btn-primary"} btn-sm" type="button" ${alreadyIn ? "disabled style='opacity:0.55;cursor:default;'" : ""}>${alreadyIn ? "✓" : "+"}</button>
+          </div>
+        `;
+
+        if (!alreadyIn) {
+          row.querySelector("button").addEventListener("click", () => {
+            const slot = currentSlotKey();
+            const current = [...getActiveItems()];
+            current.push({ name: ex.name, meta: ex.meta, rest: ex.rest, yt: ex.yt });
+            state.customWorkouts[slot] = current;
+            saveState();
+            renderWorkout();
+          });
+        }
+
+        catEl.appendChild(row);
+      });
+    }
+
+    renderShoulderBadge();
+    renderWeight();
+    renderMacros();
+    renderWorkout();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>

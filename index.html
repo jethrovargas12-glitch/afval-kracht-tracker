@@ -514,6 +514,10 @@
 
     <!-- TAB 1: DASHBOARD -->
     <section id="dashboard" class="panel active">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <span id="syncStatus" class="kpi-sub">Google Sheets: niet gesynct in deze sessie</span>
+        <button id="syncSheetBtn" class="btn-secondary btn-sm" type="button">Sync met Google Sheets</button>
+      </div>
       <div class="grid-3">
         <div class="card">
           <div class="kpi-label">Huidig Gewicht</div>
@@ -1325,6 +1329,118 @@
         catEl.appendChild(row);
       });
     }
+
+    const SHEET_ID = "1qAItn_shXdXX7jszgh3SYx-LkrAy_t_4-oDAMDEzpJg";
+    const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Dashboard%20%26%20Afvallen`;
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cur += ch;
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cur.trim());
+          cur = "";
+        } else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && text[i + 1] === "\n") i++;
+          row.push(cur.trim());
+          if (row.some((c) => c !== "")) rows.push(row);
+          row = [];
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur !== "" || row.length) {
+        row.push(cur.trim());
+        if (row.some((c) => c !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseSheetNumber(raw, isInteger = false) {
+      if (!raw) return NaN;
+      let s = String(raw).replace(/[^\d.,-]/g, "");
+      if (!s) return NaN;
+      if (isInteger) s = s.replace(/[.,]/g, "");
+      else s = s.replace(",", ".");
+      return Number(s);
+    }
+
+    function parseSheetCsv(csvText, todayStr) {
+      const rows = parseCsvRows(csvText);
+      const weights = [];
+      let latestMacro = null;
+      const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+
+      rows.forEach((cols) => {
+        // Gewichtslogboek: col B (1) = Datum, col C (2) = Gewicht
+        if (dateRe.test(cols[1] || "")) {
+          const kg = parseSheetNumber(cols[2], false);
+          if (!Number.isNaN(kg) && kg >= 40 && kg <= 250) {
+            weights.push({ date: cols[1], kg: Number(kg.toFixed(1)) });
+          }
+        }
+        // Dagelijkse Macro-check: col F (5) = Datum, col G (6) = Gegeten kcal, col J (9) = Gegeten eiwit
+        if (dateRe.test(cols[5] || "")) {
+          const kcal = parseSheetNumber(cols[6], true);
+          const prot = parseSheetNumber(cols[9], true);
+          if (!Number.isNaN(kcal) || !Number.isNaN(prot)) {
+            const entry = {
+              date: cols[5],
+              kcal: Number.isNaN(kcal) ? "" : String(kcal),
+              protein: Number.isNaN(prot) ? "" : String(prot)
+            };
+            if (cols[5] === todayStr || !latestMacro || cols[5] > latestMacro.date) {
+              latestMacro = entry;
+            }
+          }
+        }
+      });
+      return { weights, latestMacro };
+    }
+
+    async function syncFromGoogleSheet() {
+      const statusEl = document.getElementById("syncStatus");
+      const btn = document.getElementById("syncSheetBtn");
+      btn.disabled = true;
+      statusEl.textContent = "Bezig met laden uit Google Sheets...";
+      try {
+        const res = await fetch(SHEET_CSV_URL, { cache: "no-store" });
+        const text = await res.text();
+        if (!res.ok || text.trimStart().startsWith("<")) {
+          throw new Error("Sheet is niet publiek leesbaar");
+        }
+        const parsed = parseSheetCsv(text, localToday());
+        parsed.weights.forEach((w) => {
+          const ex = state.weights.find((item) => item.date === w.date);
+          if (ex) ex.kg = w.kg;
+          else state.weights.push(w);
+        });
+        state.weights.sort((a, b) => a.date.localeCompare(b.date));
+        if (parsed.latestMacro && (parsed.latestMacro.kcal || parsed.latestMacro.protein)) {
+          state.macros = parsed.latestMacro;
+        }
+        saveState();
+        renderWeight();
+        renderMacros();
+        statusEl.textContent = `Gesynct (${parsed.weights.length} gewichten geladen)`;
+      } catch {
+        statusEl.textContent = "Kan Sheet niet lezen — zet Delen op 'Iedereen met de link (Lezer)'";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("syncSheetBtn").addEventListener("click", syncFromGoogleSheet);
 
     renderShoulderBadge();
     renderWeight();

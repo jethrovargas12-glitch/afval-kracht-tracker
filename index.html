@@ -1599,6 +1599,9 @@
           })
         });
         const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
         const rawText = data.output_text || (data.outputs || []).find((o) => o.type === "text")?.text || "";
         const est = JSON.parse(rawText);
         const curKcal = Number(document.getElementById("kcalInput").value || 0);
@@ -1607,8 +1610,8 @@
         document.getElementById("proteinInput").value = curProt + Number(est.protein || 0);
         document.getElementById("mealPromptInput").value = "";
         statusEl.textContent = `+${est.kcal} kcal, +${est.protein}g eiwit toegevoegd — klik Opslaan`;
-      } catch {
-        statusEl.textContent = "Kon maaltijd niet schatten — controleer je Gemini API-key.";
+      } catch (err) {
+        statusEl.textContent = `Gemini-fout: ${err.message}`;
       } finally {
         btn.disabled = false;
       }

@@ -1598,11 +1598,17 @@
             }
           })
         });
-        const data = await res.json();
+        const bodyText = await res.text();
+        if (!bodyText) throw new Error(`Leeg antwoord (HTTP ${res.status})`);
+        const data = JSON.parse(bodyText);
         if (!res.ok || data.error) {
           throw new Error(data?.error?.message || `HTTP ${res.status}`);
         }
-        const rawText = data.output_text || (data.outputs || []).find((o) => o.type === "text")?.text || "";
+        const rawText = data.output_text
+          || (data.outputs || []).map((o) => o.text || o.content?.text || "").join("")
+          || data.candidates?.[0]?.content?.parts?.[0]?.text
+          || "";
+        if (!rawText) throw new Error(`Geen tekst: ${bodyText.slice(0, 140)}`);
         const est = JSON.parse(rawText);
         const curKcal = Number(document.getElementById("kcalInput").value || 0);
         const curProt = Number(document.getElementById("proteinInput").value || 0);

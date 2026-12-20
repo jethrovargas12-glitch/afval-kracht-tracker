@@ -1,0 +1,9 @@
+{
+  "name": "Familiewand",
+  "short_name": "Familiewand",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1b2430",
+  "theme_color": "#f2b84b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

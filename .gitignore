@@ -1,0 +1,8 @@
+# MoveKit: gelicentieerde bestanden niet in een publieke repo zetten.
+# Genereer lokaal met de stappen in README.md.
+assets/movekit/
+movekit/catalog.json
+movekit/status.json
+movekit/README.md
+clips.js
+.env.local

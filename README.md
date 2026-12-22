@@ -4,7 +4,7 @@ This repo holds two apps: the **Journey mobile app** (Expo, English) and the old
 
 ## Mobile app (Expo SDK 58, TypeScript, Expo Router)
 
-You need Node 22 or newer, and Expo Go on your phone. The phone and computer must be on the same Wi-Fi.
+You need Node 22.13+ or 24.3+, and Expo Go on your phone. The phone and computer must be on the same Wi-Fi.
 
 ```
 npm install

@@ -1,16 +1,11 @@
 {
-  "name": "Afval & Kracht Journey Tracker",
+  "name": "Afval & Kracht Journey",
   "short_name": "Journey",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#161412",
-  "theme_color": "#d97757",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

@@ -1,14 +1,28 @@
-# Afval & Kracht Journey Tracker (Google Antigravity)
+# Afval & Kracht Journey Tracker
 
-Dit project bevat een zelfstandige web-app (`index.html`) om je afvaljourney, krachttrainingen (met schouderherstel-modus), rusttimer en weekplanning bij te houden.
+Zelfstandige web-app (`index.html`) in fitness-app-stijl: dagoverzicht, workout-player met voorbeeldanimaties, rusttimer, gewicht- en macro-tracking en een schouder-herstelmodus.
 
-## Snel starten in Google Antigravity
-1. Pak deze map uit op je computer (bijv. in `~/projects/afval-kracht-tracker`).
-2. Open **Google Antigravity** en kies **File → Open Folder** om de projectmap te laden.
-3. Open `index.html` in je browser of start een lokale server (bijv. via de Antigravity Run/Preview-optie of `python3 -m http.server 8080`).
+## Starten
+```
+python3 -m http.server 8080
+```
+Open daarna http://localhost:8080 (op je telefoon: het IP van je computer, zelfde wifi).
 
-## Functies
-- **Schouder-Herstel Schakelaar:** Schakelt tussen *Herstel (0% Belasting)* en *Volledig Schema* voor maandag en woensdag.
-- **Gewichts- & Macro-dashboard:** Log je gewicht en dagelijkse calorieën/eiwitten (`localStorage` in de browser).
-- **Workout Player & Rusttimer:** Vink oefeningen af (start automatisch de bijbehorende rusttimer) en zoek vormvideo's op YouTube.
-- **7-Daags Schema:** Inclusief Zone 2 zwemmen op vrijdag en maximaal 1x per week Zone 2 hardlopen op zondag.
+## Schermen
+- **Vandaag:** workout van vandaag met voortgangsring, weekstrip, Tendon Isometrics (07:00 / 19:30) afvinken, kcal/eiwit-ringen en gewicht.
+- **Training:** Ma / Wo / Dagelijks, Thuis of Gym. Tik een oefening voor de player (looping voorbeeldclip, sets/reps, uitvoering), "Set klaar" start automatisch de rusttimer.
+- **Voortgang:** gewichtsgrafiek en logboek, dagelijkse macro's, maaltijd schatten met Gemini.
+- **Meer:** schoudermodus, 7-daags ritme, richtlijnen, Google Sheets/Gemini-koppelingen.
+
+Data staat in `localStorage` (sleutel `journey_tracker_v1_nl`), dus je bestaande gegevens blijven behouden.
+
+## Voorbeeldanimaties (MoveKit)
+De clips komen van [MoveKit](https://movekit.com). Het gratis voorbeeldpakket (12 oefeningen) werkt zonder key. Omdat de bestanden gelicentieerd zijn, staan ze **niet** in deze (publieke) repo. Zonder clips toont de app een placeholder met een YouTube-zoeklink.
+
+```
+MOVEKIT_ASSETS_DIR=assets/movekit MOVEKIT_VIA=skill node movekit/import.mjs
+node scripts/build-clips.mjs
+```
+Dit schrijft `movekit/catalog.json`, de clips in `assets/movekit/` en `clips.js` (kleine lookup voor de app). Met een MoveKit-key (`MOVEKIT_API_KEY` in `.env.local`) haalt dezelfde opdracht alle oefeningen op die je bezit. Koppeling oefening → clip staat in `CLIP_RULES` in `index.html`.
+
+Let op: Node 22 gebruikt `HTTPS_PROXY` alleen met `NODE_USE_ENV_PROXY=1`.
